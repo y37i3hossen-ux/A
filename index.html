@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-title" content="Assistant" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
+  <title>Assistant</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #111115;
+      --surface-2: #1a1a20;
+      --border: #2c2c38;
+      --text: #ffffff;
+      --muted: #a1a1aa;
+      --accent: #ffffff;
+      --accent-text: #000000;
+      --green: #10b981;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      padding-bottom: 82px; -webkit-tap-highlight-color: transparent;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: #000000;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .app-icon-mini {
+      width: 44px; height: 44px; border-radius: 10px;
+      overflow: hidden; border: 1px solid var(--border);
+      background: #000000; flex-shrink: 0;
+    }
+    .app-icon-mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .brand h1 { margin: 0; font-size: 17px; font-weight: 800; color: var(--text); }
+    .brand small { display: block; font-size: 11px; color: var(--muted); }
+    .header-actions { display: flex; gap: 6px; }
+    .btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+    .btn-danger { background: rgba(239,68,68,0.18); color: #fca5a5; border-color: rgba(239,68,68,0.35); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+    .container { padding: 14px; max-width: 680px; margin: 0 auto; }
+    .section { display: none; }
+    .section.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; margin-bottom: 12px;
+    }
+    .card-title { font-size: 15px; font-weight: 700; margin: 0 0 10px 0; display: flex; justify-content: space-between; align-items: center; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .stat-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .stat-val { font-size: 18px; font-weight: 800; }
+    .val-green { color: var(--green); }
+    .val-red { color: var(--red); }
+    .val-blue { color: var(--blue); }
+
+    input, select, textarea {
+      width: 100%; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 14px; margin-bottom: 8px; outline: none;
+    }
+    input:focus, select:focus { border-color: #ffffff; }
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; }
+
+    .list-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px; background: var(--surface-2); border-radius: 10px;
+      margin-bottom: 8px; border: 1px solid var(--border);
+    }
+    .badge {
+      padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700;
+    }
+    .badge-in { background: rgba(16,185,129,0.18); color: #34d399; }
+    .badge-out { background: rgba(239,68,68,0.18); color: #f87171; }
+    .badge-warn { background: rgba(245,158,11,0.18); color: #fbbf24; }
+
+    nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
+      background: #000000;
+      border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around; padding: 10px 4px;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; cursor: pointer; padding: 6px 8px;
+      border-radius: 8px;
+    }
+    .nav-btn.active { color: #ffffff; background: var(--surface-2); }
+
+    .overlay {
+      position: fixed; inset: 0; background: #000000; z-index: 100;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .overlay.show { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 20px; width: 100%; max-width: 450px;
+      max-height: 90vh; overflow-y: auto;
+    }
+    .chip-group { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+    .chip {
+      padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-size: 13px; cursor: pointer;
+    }
+    .chip.selected { background: #ffffff; color: #000000; font-weight: 700; border-color: #ffffff; }
+
+    .chat-box {
+      height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+      padding: 10px; background: var(--bg); border-radius: 12px; border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .msg {
+      max-width: 88%; padding: 10px 12px; border-radius: 12px; font-size: 13.5px; line-height: 1.55;
+      white-space: pre-line;
+    }
+    .msg-user { align-self: flex-start; background: #ffffff; color: #000000; font-weight: 600; }
+    .msg-ai { align-self: flex-end; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .quick-prompts { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 6px; }
+    .quick-prompts button { white-space: nowrap; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+
+<div id="authOverlay" class="overlay">
+  <div class="modal">
+    <div style="text-align:center; margin-bottom:16px;">
+      <div class="app-icon-mini" style="width:110px;height:110px;margin:0 auto 12px;border-radius:16px;">
+        <img src="icon-512.png" alt="Assistant" />
+      </div>
+      <h2 style="margin:0 0 4px;">مرحباً بك في Assistant</h2>
+      <p style="margin:0;color:var(--muted);font-size:13px;">إنشاء حساب جديد لمرة واحدة فقط ويُحفظ تلقائياً على جهازك</p>
+    </div>
+    <input type="text" id="authName" placeholder="الاسم بالكامل" />
+    <input type="password" id="authPass" placeholder="كلمة المرور (Password)" />
+    <p id="authError" style="color:#f87171;font-size:12px;display:none;margin:0 0 8px;"></p>
+    <button id="authSubmitBtn" type="button" class="btn btn-primary" style="width:100%;padding:12px;">إنشاء الحساب والدخول</button>
+  </div>
+</div>
+
+<div id="setupOverlay" class="overlay">
+  <div class="modal">
+    <h2 style="margin:0 0 6px;">الشغل إيه؟ خصّص Assistant</h2>
+    <p style="margin:0 0 12px;color:var(--muted);font-size:13px;">اختر طبيعة شغلك واحتياجاتك الأساسية عشان يضبط Assistant واجهته وردوده.</p>
+
+    <label style="font-size:13px;font-weight:700;">1. شغلك إيه بالظبط؟</label>
+    <div class="chip-group" id="workTypeChips">
+      <div class="chip selected" data-val="تجارة ومبيعات">تجارة ومبيعات</div>
+      <div class="chip" data-val="مخازن وتوريد">مخازن وتوريد</div>
+      <div class="chip" data-val="أونلاين وأوردرات">أونلاين وأوردرات</div>
+      <div class="chip" data-val="عمل حر وخدمات">عمل حر وخدمات</div>
+      <div class="chip" data-val="مخبز أو إنتاج">مخبز أو إنتاج</div>
+      <div class="chip" data-val="إدارة مالية شخصية">إدارة مالية شخصية</div>
+    </div>
+    <input type="text" id="customWorkDetail" placeholder="لو عندك تفصيل إضافي عن شغلك (اختياري)" />
+
+    <label style="font-size:13px;font-weight:700;">2. عايز Assistant يركز على إيه أكتر؟</label>
+    <div class="chip-group" id="goalsChips">
+      <div class="chip selected" data-val="accounts">الحسابات والإيرادات</div>
+      <div class="chip selected" data-val="inventory">المخزن والأوردرات</div>
+      <div class="chip" data-val="calc">حاسبات التسعير والتعادل</div>
+      <div class="chip" data-val="vault">الخزنة والبيانات السرية</div>
+    </div>
+
+    <button id="savePrefsBtn" type="button" class="btn btn-primary" style="width:100%;padding:12px;">حفظ الشغل والدخول</button>
+  </div>
+</div>
+
+<div id="tourOverlay" class="overlay">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <span class="badge badge-in" id="tourStepBadge">خطوة 1 من 5</span>
+      <button id="tourSkipBtn" type="button" class="btn btn-sm">تخطي</button>
+    </div>
+    <h3 id="tourTitle" style="margin:6px 0 8px;"></h3>
+    <p id="tourDesc" style="color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 16px;"></p>
+    <div class="row">
+      <button id="tourPrevBtn" type="button" class="btn">السابق</button>
+      <button id="tourNextBtn" type="button" class="btn btn-primary">التالي</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="brand">
+    <div class="app-icon-mini">
+      <img src="icon-192.png" alt="Assistant" />
+    </div>
+    <div>
+      <h1 id="welcomeUser">Assistant</h1>
+      <small id="userRoleLabel">Assistant • مساعد الحسابات والمخزن والأوردرات</small>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button id="openTourBtn" type="button" class="btn btn-sm">الشرح</button>
+    <button id="openSetupBtn" type="button" class="btn btn-sm">الشغل / تخصيص</button>
+  </div>
+</header>
+
+<div class="container">
+  <div id="sec-home" class="section active">
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">إجمالي الإيرادات</div>
+        <div class="stat-val val-green" id="statIncome">0 ج.م</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">إجمالي المصروفات</div>
+        <div class="stat-val val-red" id="statExpense">0 ج.م</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">صافي الربح</div>
+        <div class="stat-val val-blue" id="statNet">0 ج.م</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">قيمة بضاعة المخزن</div>
+        <div class="stat-val" id="statStockVal">0 ج.م</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">إضافة حساب جديد (إيراد / مصروف)</div>
+      <div class="row">
+        <select id="txType">
+          <option value="in">إيراد / مبيعات (+)</option>
+          <option value="out">مصروف / مشتريات (-)</option>
+        </select>
+        <input type="number" id="txAmount" placeholder="المبلغ" />
+      </div>
+      <input type="text" id="txTitle" placeholder="اسم الحساب أو البيان (مثال: حساب أوردرات اليوم / حساب توريد)" />
+      <button id="addTxBtn" type="button" class="btn btn-primary" style="width:100%;">إضافة الحساب</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>سجل الحسابات</span>
+        <button id="exportBtn" type="button" class="btn btn-sm">نسخة احتياطية</button>
+      </div>
+      <div id="txList"></div>
+    </div>
+  </div>
+
+  <div id="sec-stock" class="section">
+    <div class="card">
+      <div class="card-title">إضافة صنف للمخزن</div>
+      <input type="text" id="itemName" placeholder="اسم الصنف / المنتج" />
+      <div class="row">
+        <input type="number" id="itemQty" placeholder="الكمية" />
+        <input type="number" id="itemCost" placeholder="سعر التكلفة" />
+        <input type="number" id="itemPrice" placeholder="سعر البيع" />
+      </div>
+      <button id="addStockBtn" type="button" class="btn btn-primary" style="width:100%;">حفظ في المخزن</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">جرد المخزن وتنفيذ الأوردرات</div>
+      <div id="stockList"></div>
+    </div>
+  </div>
+
+  <div id="sec-calc" class="section">
+    <div class="card">
+      <div class="card-title">حاسبة هامش الربح والتسعير</div>
+      <div class="row">
+        <input type="number" id="cCost" placeholder="تكلفة المنتج" />
+        <input type="number" id="cSell" placeholder="سعر البيع" />
+      </div>
+      <div id="cMarginResult" style="font-size:14px;color:var(--green);font-weight:700;">أدخل التكلفة وسعر البيع</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">حاسبة نقطة التعادل (Break-Even)</div>
+      <div class="row">
+        <input type="number" id="beFixed" placeholder="المصاريف الثابتة" />
+        <input type="number" id="beUnitProfit" placeholder="ربح القطعة الواحدة" />
+      </div>
+      <div id="beResult" style="font-size:14px;color:var(--blue);font-weight:700;">أدخل المصاريف الثابتة وربح القطعة</div>
+    </div>
+  </div>
+
+  <div id="sec-vault" class="section">
+    <div class="card">
+      <div class="card-title">الخزنة (بيانات سرية وأرقام حسابات)</div>
+      <input type="text" id="vaultTitle" placeholder="العنوان (مثال: حساب مورد / كود خزنة)" />
+      <input type="text" id="vaultSecret" placeholder="البيانات السرية" />
+      <button id="addVaultBtn" type="button" class="btn btn-primary" style="width:100%;">حفظ في الخزنة</button>
+    </div>
+    <div class="card">
+      <div class="card-title">المحتويات المحفوظة</div>
+      <div id="vaultList"></div>
+    </div>
+  </div>
+
+  <div id="sec-ai" class="section">
+    <div class="card">
+      <div class="card-title">
+        <span>مساعد Assistant المستقل</span>
+        <span class="badge badge-in">حسابات ومخزن وأوردرات</span>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin:0 0 8px;">
+        متخصص في: الحسابات، الإيرادات والمصروفات، الأوردرات، المخزن والنواقص، هامش الربح ونقطة التعادل، شرح المصطلحات، وكيفية تنفيذ أي خطوة في Assistant.
+      </p>
+
+      <div class="quick-prompts">
+        <button type="button" class="btn btn-sm quick-q" data-q="ملخص حساباتي وإيراداتي ومصروفاتي إيه؟">ملخص الحسابات</button>
+        <button type="button" class="btn btn-sm quick-q" data-q="إيه وضع المخزن والأوردرات والنواقص؟">المخزن والأوردرات</button>
+        <button type="button" class="btn btn-sm quick-q" data-q="احسبلي ربح المخزن المتوقع ونقطة التعادل">ربح المخزن</button>
+        <button type="button" class="btn btn-sm quick-q" data-q="إزاي أزود ربح شغلي وأضبط التسعير والمصاريف؟">نصائح الربح والتسعير</button>
+        <button type="button" class="btn btn-sm quick-q" data-q="اشرحلي المصطلحات والميزات وازاي استخدم Assistant">شرح ومساعدة</button>
+      </div>
+
+      <div class="chat-box" id="chatBox">
+        <div class="msg msg-ai">أهلاً بك في Assistant.
+أنا مساعدك المستقل للحسابات، الأوردرات، المخزن، التسعير والتعادل، وشرح كل ما يخص Assistant ومصطلحاته وطريقة استخدامه.</div>
+      </div>
+
+      <div class="row">
+        <input type="text" id="aiInput" placeholder="اسأل عن الحسابات، الأوردرات، المخزن، أو شرح Assistant..." style="margin:0;" />
+        <button id="sendAiBtn" type="button" class="btn btn-primary" style="flex:0 0 80px;">إرسال</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav>
+  <button type="button" class="nav-btn active" data-tab="home">الحسابات</button>
+  <button type="button" class="nav-btn" data-tab="stock">المخزن</button>
+  <button type="button" class="nav-btn" data-tab="calc">الحاسبات</button>
+  <button type="button" class="nav-btn" data-tab="vault">الخزنة</button>
+  <button type="button" class="nav-btn" data-tab="ai">Assistant</button>
+</nav>
+
+<script>
+(function() {
+  const DB_KEY = 'assistant_app_v8';
+  let memoryState = {
+    user: null,
+    prefs: { workType: 'تجارة ومبيعات', workDetail: '', goals: ['accounts', 'inventory'] },
+    tourDone: false,
+    transactions: [],
+    stock: [],
+    vault: []
+  };
+
+  function loadInitialState() {
+    try {
+      const raw = window.localStorage ? window.localStorage.getItem(DB_KEY) : null;
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          memoryState = Object.assign({}, memoryState, parsed);
+          memoryState.prefs = Object.assign({ workType: 'تجارة ومبيعات', workDetail: '', goals: ['accounts', 'inventory'] }, memoryState.prefs || {});
+        }
+      }
+    } catch (e) {}
+  }
+
+  function saveState() {
+    try {
+      if (window.localStorage) {
+        window.localStorage.setItem(DB_KEY, JSON.stringify(memoryState));
+      }
+    } catch (e) {}
+    renderAll();
+  }
+
+  function initAppSession() {
+    loadInitialState();
+    if (!memoryState.user) {
+      document.getElementById('authOverlay').classList.add('show');
+    } else {
+      document.getElementById('authOverlay').classList.remove('show');
+      renderAll();
+      if (!memoryState.tourDone) {
+        startTour();
+      }
+    }
+  }
+
+  function handleFirstTimeRegister() {
+    const name = document.getElementById('authName').value.trim();
+    const pass = document.getElementById('authPass').value.trim();
+    const err = document.getElementById('authError');
+
+    if (!name || pass.length < 3) {
+      err.textContent = 'أدخل الاسم وكلمة مرور لا تقل عن 3 أحرف.';
+      err.style.display = 'block';
+      return;
+    }
+
+    err.style.display = 'none';
+    memoryState.user = { name, pass, registeredAt: new Date().toISOString() };
+    saveState();
+    document.getElementById('authOverlay').classList.remove('show');
+    openSetup();
+  }
+
+  function openSetup() {
+    if (memoryState.prefs && memoryState.prefs.workDetail) {
+      document.getElementById('customWorkDetail').value = memoryState.prefs.workDetail;
+    }
+    document.getElementById('setupOverlay').classList.add('show');
+  }
+
+  function savePreferences() {
+    const workEl = document.querySelector('#workTypeChips .chip.selected');
+    const workType = workEl ? workEl.getAttribute('data-val') : 'تجارة ومبيعات';
+    const workDetail = document.getElementById('customWorkDetail').value.trim();
+    const goals = Array.from(document.querySelectorAll('#goalsChips .chip.selected')).map(c => c.getAttribute('data-val'));
+
+    memoryState.prefs = { workType, workDetail, goals };
+    saveState();
+    document.getElementById('setupOverlay').classList.remove('show');
+    if (!memoryState.tourDone) startTour();
+  }
+
+  const tourSteps = [
+    {
+      title: '1. قسم الحسابات والإيرادات',
+      desc: 'يعرض إجمالي الإيرادات والمصروفات وصافي الربح وقيمة المخزن، ويتيح إضافة حساب جديد لأي إيراد أو أوردر أو مصروف وتصدير نسخة احتياطية.'
+    },
+    {
+      title: '2. قسم المخزن والأوردرات',
+      desc: 'إضافة الأصناف بالكمية وسعر التكلفة وسعر البيع، وتنفيذ الأوردرات بخصم الكمية وتسجيل الإيراد تلقائياً، مع تنبيه النواقص.'
+    },
+    {
+      title: '3. قسم الحاسبات',
+      desc: 'حساب هامش الربح لكل منتج وحساب نقطة التعادل لمعرفة عدد الوحدات اللازمة لتغطية المصاريف الثابتة.'
+    },
+    {
+      title: '4. قسم الخزنة',
+      desc: 'حفظ البيانات السرية وأرقام الحسابات أو الموردين محلياً على جهازك.'
+    },
+    {
+      title: '5. مساعد Assistant المستقل',
+      desc: 'يجيب على أسئلتك الخاصة بالحسابات، الأوردرات، المخزن، التسعير والتعادل، وشرح المصطلحات وطريقة استخدام Assistant.'
+    }
+  ];
+  let currentTour = 0;
+
+  function startTour() {
+    currentTour = 0;
+    renderTourStep();
+    document.getElementById('tourOverlay').classList.add('show');
+  }
+
+  function renderTourStep() {
+    const step = tourSteps[currentTour];
+    document.getElementById('tourStepBadge').textContent = `خطوة ${currentTour + 1} من ${tourSteps.length}`;
+    document.getElementById('tourTitle').textContent = step.title;
+    document.getElementById('tourDesc').textContent = step.desc;
+    document.getElementById('tourPrevBtn').style.visibility = currentTour === 0 ? 'hidden' : 'visible';
+    document.getElementById('tourNextBtn').textContent = currentTour === tourSteps.length - 1 ? 'إنهاء الشرح' : 'التالي';
+  }
+
+  function closeTour() {
+    memoryState.tourDone = true;
+    saveState();
+    document.getElementById('tourOverlay').classList.remove('show');
+  }
+
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById('sec-' + tab).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function addTransaction() {
+    const type = document.getElementById('txType').value;
+    const amount = parseFloat(document.getElementById('txAmount').value);
+    const title = document.getElementById('txTitle').value.trim() || (type === 'in' ? 'حساب إيراد / أوردر' : 'حساب مصروف');
+    if (!amount || amount <= 0) return;
+
+    memoryState.transactions.unshift({
+      id: Date.now(), type, amount, title,
+      date: new Date().toLocaleDateString('ar-EG')
+    });
+    document.getElementById('txAmount').value = '';
+    document.getElementById('txTitle').value = '';
+    saveState();
+  }
+
+  function addStockItem() {
+    const name = document.getElementById('itemName').value.trim();
+    const qty = parseInt(document.getElementById('itemQty').value, 10) || 0;
+    const cost = parseFloat(document.getElementById('itemCost').value) || 0;
+    const price = parseFloat(document.getElementById('itemPrice').value) || 0;
+    if (!name) return;
+
+    memoryState.stock.unshift({ id: Date.now(), name, qty, cost, price });
+    document.getElementById('itemName').value = '';
+    document.getElementById('itemQty').value = '';
+    document.getElementById('itemCost').value = '';
+    document.getElementById('itemPrice').value = '';
+    saveState();
+  }
+
+  function calcMargin() {
+    const cost = parseFloat(document.getElementById('cCost').value) || 0;
+    const sell = parseFloat(document.getElementById('cSell').value) || 0;
+    const res = document.getElementById('cMarginResult');
+    if (cost > 0 && sell > 0) {
+      const profit = sell - cost;
+      const margin = ((profit / sell) * 100).toFixed(1);
+      res.textContent = `ربح الوحدة: ${profit} ج.م | هامش الربح: ${margin}%`;
+    }
+  }
+
+  function calcBE() {
+    const fixed = parseFloat(document.getElementById('beFixed').value) || 0;
+    const profit = parseFloat(document.getElementById('beUnitProfit').value) || 0;
+    const res = document.getElementById('beResult');
+    if (fixed > 0 && profit > 0) {
+      const units = Math.ceil(fixed / profit);
+      res.textContent = `المطلوب بيع ${units} وحدة للوصول لنقطة التعادل.`;
+    }
+  }
+
+  function addVaultNote() {
+    const title = document.getElementById('vaultTitle').value.trim();
+    const secret = document.getElementById('vaultSecret').value.trim();
+    if (!title || !secret) return;
+    memoryState.vault.unshift({ id: Date.now(), title, secret });
+    document.getElementById('vaultTitle').value = '';
+    document.getElementById('vaultSecret').value = '';
+    saveState();
+  }
+
+  function exportBackup() {
+    try {
+      const blob = new Blob([JSON.stringify(memoryState, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Assistant-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    } catch (e) {}
+  }
+
+  function appendMsg(text, who) {
+    const box = document.getElementById('chatBox');
+    const div = document.createElement('div');
+    div.className = `msg msg-${who}`;
+    div.textContent = text;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function generateAssistantReply(rawQ) {
+    const q = rawQ.toLowerCase();
+    const incomeTx = memoryState.transactions.filter(t => t.type === 'in');
+    const expenseTx = memoryState.transactions.filter(t => t.type === 'out');
+    const income = incomeTx.reduce((a, b) => a + b.amount, 0);
+    const expense = expenseTx.reduce((a, b) => a + b.amount, 0);
+    const net = income - expense;
+
+    const totalUnits = memoryState.stock.reduce((a, b) => a + b.qty, 0);
+    const stockCost = memoryState.stock.reduce((a, b) => a + (b.qty * b.cost), 0);
+    const stockExpectedRev = memoryState.stock.reduce((a, b) => a + (b.qty * b.price), 0);
+    const expectedProfit = stockExpectedRev - stockCost;
+    const lowItems = memoryState.stock.filter(s => s.qty <= 3);
+    const zeroItems = memoryState.stock.filter(s => s.qty === 0);
+
+    const workSummary = memoryState.prefs.workDetail
+      ? `${memoryState.prefs.workType} (${memoryState.prefs.workDetail})`
+      : memoryState.prefs.workType;
+
+    // 1. الأوردرات والمبيعات
+    if (/(اوردر|أوردر|اوردرات|أوردرات|طلب|طلبات|بيع|مبيعات|خصم)/.test(q)) {
+      const orderTx = incomeTx.filter(t => /أوردر|اوردر|بيع/.test(t.title));
+      return `تقرير الأوردرات والمبيعات (${workSummary}):
+- عدد حركات الإيرادات والأوردرات المسجلة: ${incomeTx.length} حركة (منها ${orderTx.length} عبر خصم المخزن)
+- إجمالي قيمة الإيرادات/الأوردرات: ${income} ج.م
+- إجمالي الوحدات المتبقية في المخزن لتلبية أوردرات جديدة: ${totalUnits} وحدة
+- عند الضغط على (-1 أوردر) لأي صنف في قسم "المخزن" يتم خصم وحدة من المخزون وإضافة سعر البيع تلقائياً إلى الإيرادات.`;
+    }
+
+    // 2. المخزن والنواقص والربح المتوقع
+    if (/(مخزن|بضاع|صنف|اصناف|أصناف|كمي|نواقص|جرد|منتج|خلص|نفاد|ربح المخزن|تعادل)/.test(q)) {
+      const lowList = lowItems.length
+        ? `
+أصناف منخفضة الكمية (3 وحدات أو أقل):
+- ${lowItems.map(i => `${i.name}: متبقي ${i.qty} (سعر البيع ${i.price} ج.م)`).join('
+- ')}`
+        : '
+لا توجد أصناف منخفضة الكمية حالياً.';
+      const zeroList = zeroItems.length
+        ? `
+أصناف نفدت تماماً (0): ${zeroItems.map(i => i.name).join('، ')}`
+        : '';
+      return `تقرير المخزن والتسعير (${workSummary}):
+- عدد الأصناف المسجلة: ${memoryState.stock.length} صنف
+- إجمالي الوحدات المتاحة: ${totalUnits} وحدة
+- إجمالي تكلفة المخزون: ${stockCost} ج.م
+- إجمالي قيمة البيع المتوقعة للمخزون: ${stockExpectedRev} ج.م
+- صافي الربح المتوقع من بيع المخزون الحالي: ${expectedProfit} ج.م${lowList}${zeroList}`;
+    }
+
+    // 3. الحسابات والإيرادات والمصروفات والرصيد
+    if (/(حساب|ايراد|إيراد|مصروف|مصاريف|ربح|رصيد|فلوس|ملخص|مالي|خسار)/.test(q)) {
+      const lastTx = memoryState.transactions[0];
+      const lastTxText = lastTx ? `
+- آخر حركة: ${lastTx.title} (${lastTx.type === 'in' ? '+' : '-'}${lastTx.amount} ج.م بتاريخ ${lastTx.date})` : '';
+      return `ملخص الحسابات الحالية (${workSummary}):
+- إجمالي الإيرادات: ${income} ج.م
+- إجمالي المصروفات: ${expense} ج.م
+- صافي الربح (الرصيد): ${net} ج.م
+- عدد الحركات المسجلة: ${memoryState.transactions.length} حركة${lastTxText}
+- الحالة: ${net < 0 ? 'المصروفات أعلى من الإيرادات الحالية؛ راجع المصروفات أو زِد الإيرادات.' : 'الإيرادات تغطي المصروفات ويوجد فائض/ربح.'}`;
+    }
+
+    // 4. نصائح تحسين الربح والتسعير وإدارة المصروفات حسب الشغل
+    if (/(نصيح|تحسين|ازود|أزود|تسعير|سعر|هامش|تكاليف|مصاريف ثابتة|شغل)/.test(q)) {
+      return `توجيه عملي لإدارة الحسابات والمخزن في مجال (${workSummary}):
+- راقب هامش الربح لكل صنف من قسم "الحاسبات" بحيث يغطي التكلفة المباشرة ونسبة من المصاريف الثابتة.
+- احسب نقطة التعادل بانتظام لمعرفة الحد الأدنى من المبيعات أو الأوردرات المطلوب لتغطية المصاريف الثابتة.
+- سجل كل مصروف أولاً بأول في قسم "الحسابات" حتى لا يظهر صافي الربح أعلى من الواقع.
+- راقب الأصناف المنخفضة (3 وحدات أو أقل) قبل نفادها لتفادي تأخر الأوردرات.`;
+    }
+
+    // 5. شرح المصطلحات المحاسبية والتجارية ومصطلحات Assistant
+    if (/(مصطلح|يعني ايه|يعني إيه|معنى|نقطة التعادل|break|هامش|صافي|خزنة|خزنه|تكلفة|نسخة احتياطية)/.test(q)) {
+      return `شرح المصطلحات والمفاهيم داخل Assistant:
+- صافي الربح: إجمالي الإيرادات مطروحاً منه إجمالي المصروفات.
+- هامش الربح: نسبة الربح من سعر البيع = ((سعر البيع - التكلفة) ÷ سعر البيع) × 100.
+- نقطة التعادل (Break-Even): عدد الوحدات المطلوب بيعها لتغطية المصاريف الثابتة = المصاريف الثابتة ÷ ربح الوحدة الواحدة.
+- تكلفة المخزون مقابل قيمة البيع: تكلفة المخزون هي رأس المال المدفوع في البضاعة، وقيمة البيع هي إجمالي المبالغ المتوقعة عند بيعها.
+- الخزنة: قسم لحفظ البيانات السرية وأرقام الحسابات محلياً على الجهاز.
+- النسخة الاحتياطية: تحميل ملف JSON يحتوي على بياناتك لحفظها خارج التطبيق.`;
+    }
+
+    // 6. شرح ميزات Assistant وكيفية عمل أي شيء داخله
+    if (/(ازاي|إزاي|كيف|شرح|استخدم|أستخدم|اضيف|أضيف|اسجل|أسجل|تطبيق|برنامج|تخصيص|جولة|تسجيل|باسوورد|حساب جديد)/.test(q)) {
+      return `كيفية استخدام أقسام Assistant:
+- إنشاء الحساب: يتم مرة واحدة فقط عند أول فتح للتطبيق ويُحفظ الاسم وكلمة المرور محلياً دون تكرار السؤال عند كل فتح.
+- تحديد الشغل والتخصيص: يمكنك تحديث نوع شغلك وتفاصيله في أي وقت من زر "الشغل / تخصيص" في الشريط العلوي.
+- إضافة حساب جديد: ادخل قسم "الحسابات"، اختر النوع، أدخل المبلغ والبيان، واضغط "إضافة الحساب".
+- إدارة المخزن والأوردرات: ادخل قسم "المخزن"، أضف الصنف بالكمية والتكلفة وسعر البيع؛ وعند ضغط (-1 أوردر) يُخصم 1 من الكمية ويُضاف إيراد البيع تلقائياً.
+- الحاسبات: في قسم "الحاسبات" أدخل الأرقام ليظهر هامش الربح أو عدد وحدات نقطة التعادل فوراً.`;
+    }
+
+    return `هذا المساعد مخصص فقط للأسئلة المتعلقة بـ Assistant، الحسابات، الإيرادات والمصروفات، الأوردرات، المخزن، التسعير والتعادل، وشرح المصطلحات وطريقة استخدام Assistant.`;
+  }
+
+  function sendAiQuery(customText) {
+    const input = document.getElementById('aiInput');
+    const q = (typeof customText === 'string' ? customText : input.value).trim();
+    if (!q) return;
+
+    appendMsg(q, 'user');
+    if (typeof customText !== 'string') input.value = '';
+
+    setTimeout(() => {
+      appendMsg(generateAssistantReply(q), 'ai');
+    }, 150);
+  }
+
+  function renderAll() {
+    if (memoryState.user) {
+      document.getElementById('welcomeUser').textContent = memoryState.user.name;
+      const detailText = memoryState.prefs.workDetail ? ` (${memoryState.prefs.workDetail})` : '';
+      document.getElementById('userRoleLabel').textContent = `Assistant • ${memoryState.prefs.workType}${detailText}`;
+    }
+
+    const income = memoryState.transactions.filter(t => t.type === 'in').reduce((a, b) => a + b.amount, 0);
+    const expense = memoryState.transactions.filter(t => t.type === 'out').reduce((a, b) => a + b.amount, 0);
+    const stockVal = memoryState.stock.reduce((a, b) => a + (b.qty * b.cost), 0);
+
+    document.getElementById('statIncome').textContent = `${income} ج.م`;
+    document.getElementById('statExpense').textContent = `${expense} ج.م`;
+    document.getElementById('statNet').textContent = `${income - expense} ج.م`;
+    document.getElementById('statStockVal').textContent = `${stockVal} ج.م`;
+
+    const txList = document.getElementById('txList');
+    txList.innerHTML = '';
+    if (!memoryState.transactions.length) {
+      txList.innerHTML = '<p style="color:var(--muted);font-size:13px;text-align:center;">لا توجد حسابات مسجلة بعد.</p>';
+    } else {
+      memoryState.transactions.forEach(t => {
+        const row = document.createElement('div');
+        row.className = 'list-item';
+        const info = document.createElement('div');
+        info.innerHTML = `<div style="font-weight:700;font-size:14px;">${t.title}</div><small style="color:var(--muted);">${t.date}</small>`;
+        const right = document.createElement('div');
+        right.style.cssText = 'display:flex;align-items:center;gap:8px;';
+        const badge = document.createElement('span');
+        badge.className = `badge ${t.type === 'in' ? 'badge-in' : 'badge-out'}`;
+        badge.textContent = `${t.type === 'in' ? '+' : '-'}${t.amount} ج.م`;
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn btn-sm btn-danger';
+        delBtn.textContent = 'حذف';
+        delBtn.addEventListener('click', () => {
+          memoryState.transactions = memoryState.transactions.filter(item => item.id !== t.id);
+          saveState();
+        });
+        right.append(badge, delBtn);
+        row.append(info, right);
+        txList.appendChild(row);
+      });
+    }
+
+    const stockList = document.getElementById('stockList');
+    stockList.innerHTML = '';
+    if (!memoryState.stock.length) {
+      stockList.innerHTML = '<p style="color:var(--muted);font-size:13px;text-align:center;">المخزن فارغ.</p>';
+    } else {
+      memoryState.stock.forEach(s => {
+        const row = document.createElement('div');
+        row.className = 'list-item';
+        const info = document.createElement('div');
+        info.innerHTML = `<div style="font-weight:700;font-size:14px;">${s.name} ${s.qty <= 3 ? '<span class="badge badge-warn">منخفض</span>' : ''}</div><small style="color:var(--muted);">الكمية: ${s.qty} | التكلفة: ${s.cost} | البيع: ${s.price}</small>`;
+        const btns = document.createElement('div');
+        btns.style.cssText = 'display:flex;align-items:center;gap:5px;';
+
+        const plusBtn = document.createElement('button');
+        plusBtn.type = 'button';
+        plusBtn.className = 'btn btn-sm';
+        plusBtn.textContent = '+1';
+        plusBtn.addEventListener('click', () => {
+          s.qty += 1;
+          saveState();
+        });
+
+        const orderBtn = document.createElement('button');
+        orderBtn.type = 'button';
+        orderBtn.className = 'btn btn-sm';
+        orderBtn.textContent = '-1 أوردر';
+        orderBtn.addEventListener('click', () => {
+          if (s.qty <= 0) return;
+          s.qty -= 1;
+          if (s.price > 0) {
+            memoryState.transactions.unshift({
+              id: Date.now(), type: 'in', amount: s.price,
+              title: `أوردر / بيع 1 × ${s.name}`, date: new Date().toLocaleDateString('ar-EG')
+            });
+          }
+          saveState();
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn btn-sm btn-danger';
+        delBtn.textContent = 'حذف';
+        delBtn.addEventListener('click', () => {
+          memoryState.stock = memoryState.stock.filter(item => item.id !== s.id);
+          saveState();
+        });
+
+        btns.append(plusBtn, orderBtn, delBtn);
+        row.append(info, btns);
+        stockList.appendChild(row);
+      });
+    }
+
+    const vaultList = document.getElementById('vaultList');
+    vaultList.innerHTML = '';
+    if (!memoryState.vault.length) {
+      vaultList.innerHTML = '<p style="color:var(--muted);font-size:13px;text-align:center;">الخزنة فارغة.</p>';
+    } else {
+      memoryState.vault.forEach(v => {
+        const row = document.createElement('div');
+        row.className = 'list-item';
+        const info = document.createElement('div');
+        info.innerHTML = `<div style="font-weight:700;font-size:14px;">${v.title}</div><div style="font-size:13px;color:var(--blue);margin-top:2px;">${v.secret}</div>`;
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn btn-sm btn-danger';
+        delBtn.textContent = 'حذف';
+        delBtn.addEventListener('click', () => {
+          memoryState.vault = memoryState.vault.filter(item => item.id !== v.id);
+          saveState();
+        });
+        row.append(info, delBtn);
+        vaultList.appendChild(row);
+      });
+    }
+  }
+
+  function bindEvents() {
+    document.getElementById('authSubmitBtn').addEventListener('click', handleFirstTimeRegister);
+    document.getElementById('savePrefsBtn').addEventListener('click', savePreferences);
+    document.getElementById('openTourBtn').addEventListener('click', startTour);
+    document.getElementById('openSetupBtn').addEventListener('click', openSetup);
+    document.getElementById('tourSkipBtn').addEventListener('click', closeTour);
+    document.getElementById('tourPrevBtn').addEventListener('click', () => {
+      if (currentTour > 0) { currentTour--; renderTourStep(); }
+    });
+    document.getElementById('tourNextBtn').addEventListener('click', () => {
+      if (currentTour < tourSteps.length - 1) { currentTour++; renderTourStep(); }
+      else { closeTour(); }
+    });
+
+    document.querySelectorAll('#workTypeChips .chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('#workTypeChips .chip').forEach(c => c.classList.remove('selected'));
+        chip.classList.add('selected');
+      });
+    });
+
+    document.querySelectorAll('#goalsChips .chip').forEach(chip => {
+      chip.addEventListener('click', () => chip.classList.toggle('selected'));
+    });
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab'), btn));
+    });
+
+    document.getElementById('addTxBtn').addEventListener('click', addTransaction);
+    document.getElementById('exportBtn').addEventListener('click', exportBackup);
+    document.getElementById('addStockBtn').addEventListener('click', addStockItem);
+    document.getElementById('cCost').addEventListener('input', calcMargin);
+    document.getElementById('cSell').addEventListener('input', calcMargin);
+    document.getElementById('beFixed').addEventListener('input', calcBE);
+    document.getElementById('beUnitProfit').addEventListener('input', calcBE);
+    document.getElementById('addVaultBtn').addEventListener('click', addVaultNote);
+    document.getElementById('sendAiBtn').addEventListener('click', () => sendAiQuery());
+    document.getElementById('aiInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') sendAiQuery();
+    });
+
+    document.querySelectorAll('.quick-q').forEach(btn => {
+      btn.addEventListener('click', () => sendAiQuery(btn.getAttribute('data-q')));
+    });
+  }
+
+  bindEvents();
+  initAppSession();
+
+  try {
+    if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
